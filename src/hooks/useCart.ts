@@ -1,0 +1,51 @@
+import { useState, useEffect } from 'react'
+
+export interface CartItem {
+  id: string
+  name: string
+  price: number
+  quantity: number
+}
+
+export function useCart() {
+  const [cart, setCart] = useState<CartItem[]>([])
+
+  useEffect(() => {
+    const saved = localStorage.getItem('cart')
+    if (saved) setCart(JSON.parse(saved))
+  }, [])
+
+  useEffect(() => {
+    localStorage.setItem('cart', JSON.stringify(cart))
+  }, [cart])
+
+  const addToCart = (item: Omit<CartItem, 'quantity'>) => {
+    setCart((prev) => {
+      const existing = prev.find((i) => i.id === item.id)
+      if (existing) {
+        return prev.map((i) =>
+          i.id === item.id ? { ...i, quantity: i.quantity + 1 } : i
+        )
+      }
+      return [...prev, { ...item, quantity: 1 }]
+    })
+  }
+
+  const removeFromCart = (id: string) => {
+    setCart((prev) => prev.filter((i) => i.id !== id))
+  }
+
+  const updateQuantity = (id: string, quantity: number) => {
+    if (quantity <= 0) {
+      removeFromCart(id)
+    } else {
+      setCart((prev) =>
+        prev.map((i) => (i.id === id ? { ...i, quantity } : i))
+      )
+    }
+  }
+
+  const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0)
+
+  return { cart, addToCart, removeFromCart, updateQuantity, total }
+}
